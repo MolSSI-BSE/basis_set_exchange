@@ -4,13 +4,29 @@
     "schema_version": "0.1"
   },
   "description": "Diffuse functions for aug-cc-pVQZ-F12",
-  "data_source": "Sylvetsky et al., J. Chem. Phys. 147, 134106 (2017), Tables I and II",
+  "data_source": "Sylvetsky et al., J. Chem. Phys. 147, 134106 (2017), Tables I and II; H diffuse s inferred from aug-cc-pV5Z",
   "elements": {
     "1": {
       "references": [
-        "sylvetsky2017a"
+        "sylvetsky2017a",
+        "kendall1992a"
       ],
       "electron_shells": [
+        {
+          "function_type": "gto",
+          "region": "",
+          "angular_momentum": [
+            0
+          ],
+          "exponents": [
+            "0.0207000"
+          ],
+          "coefficients": [
+            [
+              "1.0000000"
+            ]
+          ]
+        },
         {
           "function_type": "gto",
           "region": "",
