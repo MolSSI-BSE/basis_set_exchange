@@ -1,6 +1,4 @@
-Hydrogen uses cc-pV5Z-F12(rev2) plus the diffuse shells listed in Table II
-of Sylvetsky et al. (2017) and one diffuse s from aug-cc-pV6Z (0.01890).
-The paper gives 105 spherical functions for H but omits the s exponent.
-We inferred this choice from the parent s exponents, the function count
-and the hydrogen electron affinity errors in Table V. The authors have
-not confirmed this reconstruction.
+Hydrogen uses cc-pV5Z-F12(rev2) with the diffuse functions from
+aV5Z-F12.txt, the supplementary Molpro file of Sylvetsky et al. (2017).
+The file adds no diffuse s function. This gives 104 spherical functions
+for hydrogen, one fewer than the 105 reported in Table II.
