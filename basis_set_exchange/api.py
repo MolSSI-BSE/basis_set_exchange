@@ -37,6 +37,7 @@ as possible, this is being kept separate from the typical reading/writing
 functionality of the library.
 '''
 
+import numbers
 import os
 import textwrap
 
@@ -350,6 +351,10 @@ def get_basis(name,
         basis_dict = manip.prune_basis(basis_dict, False)
 
     # Augment
+    for arg_name, arg_value in (('augment_diffuse', augment_diffuse), ('augment_steep', augment_steep)):
+        if isinstance(arg_value, bool) or not isinstance(arg_value, numbers.Integral) or arg_value < 0:
+            raise ValueError("{} must be a non-negative integer, not {!r}".format(arg_name, arg_value))
+
     if augment_diffuse > 0:
         basis_dict = manip.geometric_augmentation(basis_dict,
                                                   augment_diffuse,
