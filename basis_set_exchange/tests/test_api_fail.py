@@ -113,3 +113,21 @@ def test_filter_fail(substr, family, role):
 
     with pytest.raises(RuntimeError, match=r'(Family|Role).*not a valid (family|role)'):
         md = bse.filter_basis_sets(substr, family, role)
+
+
+@pytest.mark.parametrize('kwargs', [
+    {'augment_diffuse': -1},
+    {'augment_steep': -2},
+    {'augment_diffuse': 1.5},
+    {'augment_steep': '1'},
+    {'augment_diffuse': True},
+])
+def test_get_basis_invalid_augmentation(kwargs):
+    with pytest.raises(ValueError, match='non-negative integer'):
+        bse.get_basis('sto-3g', elements='H', **kwargs)
+
+
+def test_get_basis_zero_augmentation():
+    plain = bse.get_basis('sto-3g', elements='H', fmt='nwchem')
+    zero = bse.get_basis('sto-3g', elements='H', fmt='nwchem', augment_diffuse=0, augment_steep=0)
+    assert plain == zero
