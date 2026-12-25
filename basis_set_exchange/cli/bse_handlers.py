@@ -143,7 +143,8 @@ def _bse_cli_get_basis(args):
                          augment_steep=args.aug_steep,
                          get_aux=args.get_aux,
                          data_dir=args.data_dir,
-                         header=not args.noheader)
+                         header=not args.noheader,
+                         calendar=args.calendar)
 
 
 def _bse_cli_get_refs(args):
