@@ -164,6 +164,66 @@ def fix_data_dir(data_dir):
     return _default_data_dir if data_dir is None else data_dir
 
 
+def _calendarize(aug_basis, month):
+    '''Create a 'calendar' basis set from an aug basis set, including its name
+
+    The basis set passed in is not modified.
+    '''
+
+    aug_name = aug_basis['name']
+    if not aug_name.lower().startswith('aug-') or aug_basis['role'] != 'orbital':
+        raise RuntimeError("Calendar basis sets can only be made from aug- orbital basis sets, not {}".format(aug_name))
+
+    basis = manip.truhlar_calendarize(aug_basis, month)
+    month = month.lower()
+    basis['name'] = month + aug_name[3:]
+    basis['description'] = "{} basis set, made by removing diffuse functions from {}".format(month, aug_name)
+    return basis
+
+
+def _primitives(eldata):
+    '''Obtain the set of (angular momentum, exponent) in the data for an element'''
+
+    return {(am, float(x)) for sh in eldata.get('electron_shells', []) for am in sh['angular_momentum']
+            for x in sh['exponents']}
+
+
+def _check_calendarized(aug_basis, basis, version, data_dir):
+    '''Check that forming a calendar basis set only removed diffuse functions
+
+    The outermost function is not always an augmentation function. For example, the outermost f
+    function of Ga in aug-cc-pwCVDZ-PP is a core-correlating function from cc-pwCVDZ-PP.
+    Any function that is also in the parent (non-aug) basis set must not be removed.
+    '''
+
+    aug_name = aug_basis['name']
+    parent_name = aug_name[4:]
+    parent_meta = get_metadata(data_dir).get(misc.transform_basis_name(parent_name))
+    if parent_meta is None:
+        raise RuntimeError("Cannot identify the diffuse functions of {}: there is no {} basis set".format(
+            aug_name, parent_name))
+
+    # Compare to the same version of the parent if there is one
+    if version not in parent_meta['versions']:
+        version = parent_meta['latest_version']
+    parent = compose.compose_table_basis(parent_meta['versions'][version]['file_relpath'], data_dir)
+
+    for el, eldata in basis['elements'].items():
+        elsym = lut.element_sym_from_Z(el, True)
+        if el not in parent['elements']:
+            raise RuntimeError("Cannot identify the diffuse functions of {} for {}: element is not in {}".format(
+                aug_name, elsym, parent_name))
+
+        removed = _primitives(aug_basis['elements'][el]) - _primitives(eldata)
+        parent_prims = _primitives(parent['elements'][el])
+
+        # Allow for rounding of the stored exponents
+        for am, x in sorted(removed):
+            if any(am == pam and abs(x - px) < 1e-5 * px for pam, px in parent_prims):
+                raise RuntimeError("{} would lose a non-diffuse {} function (exponent {}) for {}".format(
+                    basis['name'], lut.amint_to_char([am]), x, elsym))
+
+
 def get_basis(name,
               elements=None,
               version=None,
@@ -178,7 +238,8 @@ def get_basis(name,
               augment_steep=0,
               get_aux=None,
               data_dir=None,
-              header=True):
+              header=True,
+              calendar=None):
     '''Obtain a basis set
 
     This is the main function for getting basis set information.
@@ -262,6 +323,11 @@ def get_basis(name,
     data_dir : str
         Data directory with all the basis set information. By default,
         it is in the 'data' subdirectory of this project.
+    calendar : str or None
+        Remove diffuse functions from an aug- basis set to form one of the 'calendar' basis
+        sets of Papajak & Truhlar (https://doi.org/10.1021/ct1005533): 'jul', 'jun', 'may', etc.
+        Not case sensitive. Applied before all other modifications
+        (see :func:`basis_set_exchange.manip.truhlar_calendarize`)
 
     Returns
     -------
@@ -291,6 +357,12 @@ def get_basis(name,
     # Only the list of all names will be returned from compose_table_basis
     basis_dict['name'] = bs_data['display_name']
 
+    # Remove diffuse functions. This is done for the whole basis, before selecting
+    # elements, so that the result for an element does not depend on the selection
+    if calendar is not None:
+        aug_dict = basis_dict
+        basis_dict = _calendarize(basis_dict, calendar)
+
     # Handle optional arguments
     if elements is not None:
         # Convert to purely a list of strings that represent integers
@@ -314,6 +386,9 @@ def get_basis(name,
             # Since we only grab some of the elements, we need to
             # update the function types used, too
             basis_dict['function_types'] = compose._whole_basis_types(basis_dict)
+
+    if calendar is not None:
+        _check_calendarized(aug_dict, basis_dict, version, data_dir)
 
     # Note that from now on, the pipleline is going to modify basis_dict. That is ok,
     # since we are returned a unique instance from compose_table_basis

@@ -40,7 +40,23 @@ the nomenclature whereby you can move earlier into the year, without the
 't' prefix.
 
 This functionality is implemented in the
-:func:`basis_set_exchange.manip.truhlar_calendarize` function.
+:func:`basis_set_exchange.manip.truhlar_calendarize` function. It is also available
+through the ``calendar`` argument of :func:`basis_set_exchange.get_basis`
+
+.. code-block:: python
+
+   >>> basis_set_exchange.get_basis('aug-cc-pVTZ', calendar='jun', elements='H,O', fmt='nwchem')
+
+and on the command line
+
+.. code-block:: bash
+
+   $ bse get-basis aug-cc-pvtz nwchem --calendar=jun --elements=H,O
+
+These check the result against the parent (non-aug) basis set, and raise an exception if a
+function that belongs to the parent would be removed. This happens for example for the p-block
+elements in aug-cc-pwCVXZ-PP, where the highest angular momentum has core-correlating functions
+but no diffuse function.
 
 Below is a table for aug-cc-pV{D,T,Q}Z that can be taken as representative
 (although, as noted above, this procedure applies to many more basis sets)
